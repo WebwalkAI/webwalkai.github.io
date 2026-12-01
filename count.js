@@ -10,9 +10,8 @@
 // code runs on our pages. Nothing is sent from the app, from a copy of the page on this computer, from
 // a page shown inside another page, or from a browser that asks not to be followed.
 window.COUNT = (() => {
-  // Where counts go: an account at GoatCounter, as https://<name>.goatcounter.com/count.
-  // Empty until there is one; nothing is sent then.
-  const AT = '';
+  // Where counts go: Webwalk's account at GoatCounter. With this empty, nothing is sent.
+  const AT = 'https://webwalk.goatcounter.com/count';
   const NAME = /^[a-z][a-z-]{1,39}$/;
   const asked = [];   // every count asked for on this page, sent or not (the checks read it)
 
