@@ -4,6 +4,10 @@ This is the page that plays a feed shared from Webwalk. A link to it carries the
 its name, how it is made, and the numbers of its first videos. That part of a link never leaves the
 browser of the person who opens it, so this site receives nothing about what anybody watches.
 
+Opened with no link, the page says what Webwalk is and plays nothing. Webwalk is an independent
+project and is not affiliated with YouTube, TikTok or Facebook; the videos of a feed play in
+YouTube's and TikTok's own players.
+
 `get.html` is the page where Webwalk can be had.
 
 Both pages count what happens on them by a short fixed name ("a link was opened", "its last video was

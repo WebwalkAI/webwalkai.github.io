@@ -287,6 +287,51 @@
   }
   #startWarn { color: var(--warn); }
   #startWarn:empty { display: none; }
+  /* A link's own name, under the heading that says what the page is. The name is somebody else's
+     text, so it is shown as a name, in quotation marks, and never as the page's heading. */
+  #startName { margin: 0 0 6px; color: #fff; font: 600 17px/1.3 var(--display); overflow-wrap: anywhere; }
+  #start a, #front a:not(.named):not(.brand) { color: var(--lime); text-underline-offset: 3px; }
+
+  /* On a link's page a strip along the top says whose page this is, for as long as the page is up:
+     the players under it are other companies', and they get the rest of the screen and not all of it.
+     It is left out only in full screen, which the viewer asks for. */
+  body.shared { --strip: calc(42px + env(safe-area-inset-top)); }
+  body.shared.immersive { --strip: 0px; }
+  #strip {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 70; height: var(--strip); display: none; align-items: center; gap: 10px;
+    padding: env(safe-area-inset-top) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));
+    background: var(--ink); border-bottom: 1px solid var(--line2); white-space: nowrap;
+  }
+  body.shared #strip { display: flex; }
+  body.shared.immersive #strip { display: none; }
+  body.shared #stage, body.shared #start, body.shared #grid, body.shared #getApp { top: var(--strip); }
+  #strip .brand { flex: none; gap: 8px; font-size: 15px; border-radius: 9px; }
+  #strip .brand:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+  #strip .brand .mark { width: 26px; height: 26px; border-radius: 8px; }
+  #strip .brand svg { width: 16px; height: 16px; }
+  #stripName { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--soft); font-size: 13px; }
+  #stripName:empty { display: none; }
+  #stripWho { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; color: #9C9CA6; font-size: 12px; }
+  @media (max-width: 640px) { #stripWho { display: none; } }
+
+  /* The front page: what the bare public address shows, where there is no feed to play. It says what
+     this site is and whose it is, and no player is made under it. */
+  #front {
+    position: fixed; inset: 0; z-index: 80; overflow: auto; color: var(--text);
+    background: radial-gradient(900px 480px at 50% -160px, rgba(200, 255, 46, .13), transparent 70%) no-repeat var(--ink);
+    -webkit-user-select: text; user-select: text;
+  }
+  #front[hidden] { display: none; }
+  body.front > :not(#front) { display: none !important; }
+  #front .inner { max-width: 620px; margin: 0 auto; padding: 44px 22px 64px; font-size: 17px; line-height: 1.55; }
+  #front h1 { font: 600 clamp(34px, 8vw, 54px)/1.05 var(--display); letter-spacing: -.02em; margin: 54px 0 22px; }
+  #front h1 em { font-style: normal; color: var(--lime); }
+  #front p { margin: 0 0 18px; color: var(--soft); }
+  #front .acts { margin: 30px 0 34px; }
+  #front .fine { font-size: 13px; color: #9C9CA6; }
+  #frontWarn { color: var(--warn) !important; }
+  #frontWarn[hidden] { display: none; }
+  @media (max-width: 420px) { #front .inner { padding-top: 30px; } #front h1 { margin-top: 40px; } }
 
   /* Results sheet */
   #sheet {
@@ -385,16 +430,37 @@
   <button class="ib" id="dislikeBtn" data-icon="dislike" aria-label="Dislike: never show this again" data-tip="Less like this. It is never shown again." data-key="N" data-tip-side="left" hidden></button>
 </div>
 
+<!-- On a link's page: whose page this is, above the players. The link's name is filled in as text. -->
+<div id="strip">
+  <a class="brand" id="stripBrand" target="_blank" rel="noopener" aria-label="About Webwalk"><span class="mark" data-icon="webwalk"></span>Webwalk</a>
+  <span id="stripName"></span>
+  <span id="stripWho">An independent app. The videos play in YouTube's and TikTok's own players.</span>
+</div>
+
 <div id="start">
   <div class="card">
     <h1>Ready when you are</h1>
+    <p id="startName" hidden></p>
     <button class="ib go big" id="startBtn" data-icon="play" aria-label="Start playing" data-tip="Start playing" data-key="Space"></button>
     <p class="dim">Swipe or scroll up and down for the next video; J and K do the same. Click to pause, double-click for full screen.</p>
     <p class="dim" id="startMode" hidden></p>
     <button class="named" id="startApp" type="button" hidden><span data-icon="webwalk"></span>Open in Webwalk</button>
     <!-- On the public page: who is showing these videos, since the players on it are other companies'. -->
-    <p class="dim" id="startWho" hidden>Shared from Webwalk, an independent app. The videos play in YouTube's and TikTok's own players.</p>
+    <p class="dim" id="startWho" hidden>Shared from Webwalk, an independent app that is not affiliated with YouTube or TikTok. The videos play in their own players. <a id="startAbout" target="_blank" rel="noopener">About Webwalk</a></p>
     <p id="startWarn"></p>
+  </div>
+</div>
+
+<!-- The front page: shown at the bare public address, where there is no feed to play. -->
+<div id="front" hidden>
+  <div class="inner">
+    <div class="brand"><span class="mark" data-icon="webwalk"></span>Webwalk</div>
+    <h1>Shared <em>Webwalk</em> feeds play here.</h1>
+    <p id="frontWarn" hidden>The link you opened could not be read, so there is no feed to play. Ask whoever sent it to copy it again.</p>
+    <p>Webwalk is a desktop app that builds video feeds to your order. You say what you want to watch, and it finds the videos on YouTube, TikTok and Facebook and plays them in one player.</p>
+    <p>A feed can be shared as a link. The link opens on this site and plays the feed's videos one after another, each in YouTube's or TikTok's own player. The feed is carried in the link itself, so this site receives nothing about what you watch.</p>
+    <p class="acts"><a class="named go" href="get.html"><span data-icon="external"></span>Get Webwalk</a></p>
+    <p class="fine">Webwalk is an independent project. It is not affiliated with YouTube, TikTok or Facebook, and this site never asks you to sign in to anything. Questions and reports: <a href="https://github.com/WebwalkAI/webwalkai.github.io/issues" rel="noopener">github.com/WebwalkAI</a>.</p>
   </div>
 </div>
 
@@ -622,14 +688,28 @@
       const held = JSON.parse(new TextDecoder().decode(bytes));
       if (!held || held.v !== 1) return null;
       const ids = [...new Set((Array.isArray(held.s) ? held.s : []).filter(id => typeof id === 'string' && (YOUTUBE_ID.test(id) || isTikTok(id))))].slice(0, 60);
-      const title = String(held.t || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'A shared feed';
+      const title = String(held.t || '').replace(/\s+/g, ' ').trim().slice(0, 80);
       return { code: `webwalk-${m[1]}`, title, rows: ids.map(main => ({ main, deeper: [], sideways: [] })) };
     } catch { return null; }
   }
   const SHARED = CHAT ? null : readShared(location.hash);
+  // The bare public address has no feed to play. There the page says what this site is and whose it
+  // is (the front page) and stops: no player is made. A visitor, or a program judging the site, should
+  // never meet other companies' players here under no name. A copy on this computer keeps the test
+  // feed, and shows the front page for ?front=1.
+  const AT_HOME = !location.hostname || /^(localhost$|127\.|10\.|192\.168\.|\[)/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname);
+  const HERE = location.href.replace(/[?#].*$/, '');
+  const FRONT_AT = AT_HOME ? `${HERE}?front=1` : HERE;
+  if (!CHAT && !SHARED && !SHELL && (!AT_HOME || PARAMS.get('front') === '1')) {
+    document.body.classList.add('front');
+    $('#frontWarn').hidden = !/webwalk-/.test(location.hash);
+    $('#front').hidden = false;
+    if (window.COUNT) window.COUNT.count('front-visit', { from: true });
+    return;
+  }
   // Where Webwalk itself can be had: the page beside this one. It is told that the visitor comes from
   // a feed's link, and nothing about which feed.
-  const GET_APP = new URL('get.html?from=link', location.href.replace(/[?#].*$/, '')).href;
+  const GET_APP = new URL('get.html?from=link', HERE).href;
   // What happens on a link's page is counted by name (count.js says what that does and does not send).
   const count = (name, how) => { if (SHARED && window.COUNT) window.COUNT.count(name, how); };
   const chatMeta = new Map();   // video -> { title, why, liked } as the server knows it
@@ -2869,7 +2949,7 @@
     if (!SHARED || !rows.length || !slots.length || !$('#getApp').hidden || !$('#grid').hidden) return;
     if (immersive) toggleFullscreen();
     const now = started ? mod(index) : -1;
-    $('#gridTitle').textContent = SHARED.title;
+    $('#gridTitle').textContent = SHARED.title || 'A Webwalk feed';
     $('#gridItems').replaceChildren(...rows.map((row, i) => {
       const tile = Object.assign(document.createElement('button'), { type: 'button', className: i === now ? 'gtile now' : 'gtile' });
       const pic = Object.assign(document.createElement('span'), { className: 'pic' });
@@ -3255,13 +3335,21 @@
       // The feed is in the link itself; nothing is fetched, and nothing of the feed is reported.
       $('#modePill').textContent += ' · link';
       count(SHARED.rows.length ? 'link-opened' : 'link-empty', { from: true });
-      document.title = `${SHARED.title} · Webwalk`;
-      $('#start h1').textContent = SHARED.title;
+      // The heading says what the page is, in our words. The link's name is somebody else's text: it
+      // is shown as a name, in quotation marks, under the heading and on the strip, and after ours
+      // in the tab.
+      if (SHARED.title) document.title = `Webwalk feed · ${SHARED.title}`;
+      $('#start h1').textContent = 'A Webwalk feed';
+      $('#startName').textContent = SHARED.title ? `“${SHARED.title}”` : '';
+      $('#startName').hidden = !SHARED.title;
+      $('#stripName').textContent = SHARED.title ? `Feed “${SHARED.title}”` : '';
+      $('#stripBrand').href = FRONT_AT;
+      $('#startAbout').href = FRONT_AT;
       $('#appBtn').hidden = PHONE;
       $('#startApp').hidden = PHONE;
       $('#startWho').hidden = false;
       if (takeChatFeed({ rows: SHARED.rows, meta: {} }, true)) {
-        $('#startMode').textContent = `A Webwalk feed · ${rows.length} video${rows.length === 1 ? '' : 's'}`;
+        $('#startMode').textContent = `${rows.length} video${rows.length === 1 ? '' : 's'}`;
         $('#startMode').hidden = false;
       } else {
         $('#startBtn').hidden = true;
