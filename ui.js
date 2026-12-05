@@ -29,6 +29,7 @@ window.UI = (() => {
     captions: 'M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM7 11h4M13 11h4M7 14h6',
     globe: 'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM3 12h18M12 3c3.2 3 3.2 15 0 18M12 3c-3.2 3-3.2 15 0 18',
     fullscreen: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+    screen: 'M3 5h18v12H3zM8 21h8M12 17v4M8 9.5v3M8 11h2.5M10.5 9.5v3M13.5 9.5v3h1a1.5 1.5 0 0 0 0-3z',   // picture quality: a screen that says HD
     pointer: 'M5 3l14 8-6 1.5L11.5 19z',
     like: 'M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 2 2v4h5a2 2 0 0 1 2 2.3l-1 5A2 2 0 0 1 17 20H7',
     dislike: 'M7 13V4H4v9zM7 13l4 7a2 2 0 0 0 2-2v-4h5a2 2 0 0 0 2-2.3l-1-5A2 2 0 0 0 17 4H7',

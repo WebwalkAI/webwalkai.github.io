@@ -169,9 +169,14 @@
   #why { max-width: 100%; margin-top: 3px; color: rgba(255, 255, 255, .85); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: auto; cursor: default; }
   #why[hidden] { display: none; }
   #meta { color: var(--dim); font-size: 12px; margin: 2px 0 8px; font-variant-numeric: tabular-nums; }
-  /* Moving around the feed: a column down the left edge, mirroring the one on the right. Kept clear of
-     the bottom, where a platform's player puts its own title and buttons. */
+  /* The feed, in a column down the left edge, mirroring the one on the right: moving around it, and
+     under a gap what you think of this video (like, save, dislike). Dislike is last and stands a
+     little apart, since it takes the video out for good. The column on the right is about how the
+     video plays. Both are kept clear of the bottom, where a platform's player puts its own title and
+     buttons. */
   #lanes { position: fixed; left: calc(12px + env(safe-area-inset-left)); top: calc(50% - 28px); transform: translateY(-50%); display: grid; gap: 10px; justify-items: center; }
+  #lanes #likeBtn { margin-top: 12px; }
+  #lanes #dislikeBtn { margin-top: 6px; }
   #pos { font: 600 11px/1 var(--font); font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .9); pointer-events: none; }
   #pos:empty { display: none; }
   /* Inside the app, where you are in the feed is said between the two arrows and the time at the end
@@ -191,8 +196,10 @@
   #result[data-kind="bad"] { border-color: var(--bad); color: var(--bad); }
 
   @media (max-height: 520px) {
-    #side { grid-template-columns: auto auto; gap: 6px; }
-    #side .ib { width: 40px; height: 40px; }
+    #side, #lanes { grid-template-columns: auto auto; gap: 6px; }
+    #side .ib, #lanes .ib { width: 40px; height: 40px; }
+    #lanes #likeBtn, #lanes #dislikeBtn { margin-top: 0; }
+    #pos { display: none; }
     #caption { right: 112px; }
   }
 
@@ -237,7 +244,38 @@
     max-width: 80vw; text-align: center; white-space: normal; display: none;
   }
   /* No notice for "paused": YouTube's player shows its own. */
-  body.needs-unmute #notice, body.scrubbing #notice, body.flash #notice { display: block; }
+  body.needs-unmute #notice, body.scrubbing #notice, body.flash #notice, body.holding #notice { display: block; }
+  /* The small player: this page shown in a corner of the app window while its directory, or a Library
+     list, has the middle. Nothing of the usual controls fits, so they all go; in their place, when the
+     mouse is over it, a play button, a next button and a close button, and always a thin line for how
+     far the video is. A click anywhere else on it brings the full player back. */
+  #mini { display: none; position: fixed; inset: 0; z-index: 50; }
+  body.mini #mini { display: block; }
+  body.mini .chrome, body.mini #notice, body.mini #resumed, body.mini #scrubTip { display: none !important; }
+  #miniOpen { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; transition: background .15s; }
+  /* "over" is put on and taken off by the script as the mouse comes and goes. A button that was pressed
+     must not keep the others up once the mouse has left, so the keyboard's attention only counts when
+     it got there by the keyboard. */
+  #mini.over #miniOpen, #mini:has(:focus-visible) #miniOpen { background: rgba(0, 0, 0, .42); }
+  #mini .ctl { opacity: 0; pointer-events: none; transition: opacity .15s; }
+  #mini.over .ctl, #mini:has(:focus-visible) .ctl { opacity: 1; pointer-events: auto; }
+  #mini .mid { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; gap: 14px; }
+  #miniClose { position: absolute; right: 6px; top: 6px; width: 32px; height: 32px; }
+  #miniPlay .ico-play, body.paused #miniPlay .ico-pause { display: none; }
+  body.paused #miniPlay .ico-play { display: grid; }
+  #miniLine { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .22); pointer-events: none; }
+  #miniLine i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: var(--accent); }
+  /* A long video that goes on from where it was left says so for a few seconds, near the top, with the
+     one button that takes it back to its start. */
+  #resumed { position: fixed; left: 50%; top: 14%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 14px; font-variant-numeric: tabular-nums; }
+  #resumed[hidden] { display: none; }
+  #resumed .ib { width: 32px; height: 32px; }
+  body.holding #resumed { display: none; }
+  /* A jump made by a double tap is named on the side that was tapped, and the speed of a held press
+     near the top, out of the way of what is being watched. */
+  body.flash.seek-left #notice { left: 22%; }
+  body.flash.seek-right #notice { left: 78%; }
+  body.holding:not(.flash) #notice { top: 14%; }
 
   /* Start overlay */
   #start {
@@ -367,6 +405,16 @@
 <div id="edgeTop"></div>
 
 <div id="notice" class="chip"></div>
+<div id="mini">
+  <button id="miniOpen" aria-label="Back to the full player"></button>
+  <div class="mid ctl">
+    <button class="ib" id="miniPlay" aria-label="Play or pause" data-tip="Play or pause" data-tip-side="top"><span class="ico-pause" data-icon="pause"></span><span class="ico-play" data-icon="play"></span></button>
+    <button class="ib" id="miniNext" data-icon="down" aria-label="Next video" data-tip="Next video" data-tip-side="top"></button>
+  </div>
+  <button class="ib ctl" id="miniClose" data-icon="close" aria-label="Stop and close the player" data-tip="Stop and close" data-tip-side="left"></button>
+  <div id="miniLine"><i></i></div>
+</div>
+<div id="resumed" class="chip" hidden><span id="resumedAt"></span><button class="ib" id="restartBtn" data-icon="undo" aria-label="Start from the beginning" data-tip="Start from the beginning" data-key="0" data-tip-side="bottom"></button></div>
 
 <div id="caption" class="chrome">
   <div id="title"></div>
@@ -382,6 +430,9 @@
   <button class="ib" id="nextBtn" data-icon="down" aria-label="Next video" data-tip="Next video" data-key="J" data-tip-side="right"></button>
   <button class="ib" id="leftBtn" data-icon="deeper" aria-label="Deeper" data-tip="Deeper: more on this topic" data-key="H" data-tip-side="right"></button>
   <button class="ib" id="rightBtn" data-icon="sideways" aria-label="Sideways" data-tip="Sideways: something related" data-key="L" data-tip-side="right"></button>
+  <button class="ib" id="likeBtn" data-icon="like" aria-pressed="false" aria-label="Like" data-tip="More like this" data-key="Y" data-tip-side="right" hidden></button>
+  <button class="ib" id="saveBtn" data-icon="bookmark" aria-pressed="false" aria-label="Save" data-tip="Save for later. It is kept in the Library and does not change this feed." data-key="S" data-tip-side="right" hidden></button>
+  <button class="ib" id="dislikeBtn" data-icon="dislike" aria-label="Dislike: never show this again" data-tip="Less like this. It is never shown again." data-key="N" data-tip-side="right" hidden></button>
 </div>
 
 <div id="scrub" class="chrome" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
@@ -421,13 +472,11 @@
   </div>
   <button class="ib" id="ccBtn" data-icon="captions" aria-pressed="false" aria-label="Captions" data-tip="Captions. When they are on, click again to choose a language." data-key="C" data-tip-side="left"></button>
   <button class="ib" id="trackBtn" data-icon="globe" aria-label="Sound track" data-tip="Sound track. This video comes with more than one; your choice is remembered." data-tip-side="left" hidden></button>
-  <button class="ib" id="fsBtn" data-icon="fullscreen" aria-pressed="false" aria-label="Full screen" data-tip="Full screen" data-key="F" data-tip-side="left"></button>
+  <button class="ib" id="qualBtn" data-icon="screen" aria-label="Picture quality" data-tip="Picture quality. Automatic fits it to the size of the player; your choice is remembered." data-tip-side="left" hidden></button>
   <button class="ib" id="touchBtn" data-icon="pointer" aria-pressed="false" aria-label="Use the player's own controls" data-tip="Use the player's own controls, for example to skip an ad. Click again to get swiping back." data-tip-side="left"></button>
   <button class="ib" id="adBtn" aria-pressed="false" aria-label="Mark that this video showed an ad" data-tip="Testing: mark that this video showed an ad" data-tip-side="left">Ad</button>
   <button class="ib" id="linkBtn" data-icon="share" aria-label="Link to this video" data-tip="Copy this video's link, or open it where it comes from" data-tip-side="left"></button>
-  <button class="ib" id="saveBtn" data-icon="bookmark" aria-pressed="false" aria-label="Save" data-tip="Save for later. It is kept in the Library and does not change this feed." data-key="S" data-tip-side="left" hidden></button>
-  <button class="ib" id="likeBtn" data-icon="like" aria-pressed="false" aria-label="Like" data-tip="More like this" data-key="Y" data-tip-side="left" hidden></button>
-  <button class="ib" id="dislikeBtn" data-icon="dislike" aria-label="Dislike: never show this again" data-tip="Less like this. It is never shown again." data-key="N" data-tip-side="left" hidden></button>
+  <button class="ib" id="fsBtn" data-icon="fullscreen" aria-pressed="false" aria-label="Full screen" data-tip="Full screen" data-key="F" data-tip-side="left"></button>
 </div>
 
 <!-- On a link's page: whose page this is, above the players. The link's name is filled in as text. -->
@@ -713,18 +762,23 @@
   // What happens on a link's page is counted by name (count.js says what that does and does not send).
   const count = (name, how) => { if (SHARED && window.COUNT) window.COUNT.count(name, how); };
   const chatMeta = new Map();   // video -> { title, why, liked } as the server knows it
+  const reachedAt = new Map();  // video -> { t, d }: how far it was watched and how long it is, as last known (see "where a video was left")
   const chatFeed = async () => (await fetch(`/api/chats/${CHAT}/feed`, { cache: 'no-store' })).json();
-  function signal(kind, vid) {
+  function signal(kind, vid, more) {
     if (!CHAT || !vid) return;
     // What changes the Library is passed on to the app window, which shows how much is in each list.
     const tellApp = () => { if (['save', 'unsave', 'like', 'unlike', 'dislike', 'watched'].includes(kind) && window.parent !== window) window.parent.postMessage({ type: 'feed-library' }, location.origin); };
-    fetch(`/api/chats/${CHAT}/signal`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind, id: vid }) }).then(tellApp).catch(() => { /* the server is told again next time */ });
+    fetch(`/api/chats/${CHAT}/signal`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind, id: vid, ...more }) }).then(tellApp).catch(() => { /* the server is told again next time */ });
   }
 
   // Takes a list from the server. The first one decides where to start; later ones keep the viewer on
   // the row they are on.
   function takeChatFeed(feed, first) {
-    for (const [id, m] of Object.entries(feed.meta || {})) { chatMeta.set(id, m); if (m.title) known.set(id, m.title); }
+    for (const [id, m] of Object.entries(feed.meta || {})) {
+      chatMeta.set(id, m);
+      if (m.title) known.set(id, m.title);
+      if (m.reached && !reachedAt.has(id)) reachedAt.set(id, m.reached);   // what was played here since is fresher
+    }
     const next = SHELL ? feed.rows : withoutFacebook(feed.rows);
     if (!next.length) return false;
     if (first) {
@@ -1661,6 +1715,7 @@
         onError: mine(e => onError(u, e.data)),
         onAutoplayBlocked: mine(() => onBlocked(u)),
         onApiChange: mine(() => onApiChange(u)),
+        onPlaybackQualityChange: mine(e => onQuality(u, e.data)),
       },
     };
     // The key must be left out when there is no YouTube video: "videoId: undefined" makes the script throw.
@@ -1716,6 +1771,7 @@
     // A play call that arrives while the player is still loading its video is silently lost, so if it
     // is still sitting at "cued" a moment later it is asked again, up to three times.
     n.ahead = { vid: n.vid, done: false, at: performance.now(), tries: (a ? a.tries : 0) + 1 };
+    askQualityFor(n, n.vid);   // so that what it loads ahead is in the quality it will be played in
     n.player.mute();
     n.player.playVideo();
     log(`${n.name} buffering ahead: started muted${n.ahead.tries > 1 ? ` (try ${n.ahead.tries})` : ''}`);
@@ -1735,6 +1791,7 @@
       } else if (s === 5) bufferAhead();
       return;
     }
+    watchStall(u, s);
     if (s === 1) {
       u.ahead = null;   // now really watched; coming back to it later is not a buffered-ahead start
       bufferAhead();
@@ -1746,11 +1803,13 @@
       errorStreak = 0;
       frameAt = null;
       // Cueing or loading a video resets speed and captions, so the chosen ones are re-applied on every start.
-      if (rate !== 1 && u.player.getPlaybackRate() !== rate) u.player.setPlaybackRate(rate);
+      if (!(hold && hold.u === u) && rate !== 1 && u.player.getPlaybackRate() !== rate) u.player.setPlaybackRate(rate);
       paintRate();   // the bar's stops come from this player's own list of speeds
       // YouTube's player also remembers its own caption setting between visits, so "off" is enforced too.
       if (u.ccVid !== cur().vid) applyCaptions(u, false);
       if (u.trackVid !== cur().vid) syncTracks(u);
+      if (u.qualVid !== cur().vid) syncQuality(u);
+      resumeIfLeft(u);
       settle();
       updateCaption();
       // Told to wait (the directory or a panel is in front) and playing all the same: a pause asked for
@@ -1834,6 +1893,8 @@
     if (otherPlayer(u) && !otherPlayer(u).isReady) attempt.note = `${platform(u.vid || cur().vid)} was still loading at the swipe`;
     $('#adBtn').setAttribute('aria-pressed', 'false');
     trackInfo = null; $('#trackBtn').hidden = true; u.trackVid = null;
+    $('#qualBtn').hidden = true; u.qualVid = null;
+    hideResumed(); u.resumeVid = null;
     paintProgress(0, 0, 0, 0);
     watchdog = setTimeout(checkStuck, WATCHDOG_MS);
     if (MODE === 'pool' && u.errorVid === u.vid) {
@@ -1844,6 +1905,7 @@
       log(`${u.name} not ready; will start when it is (outside the gesture)`);
     } else {
       startPlayback(u);
+      askQualityFor(u, cur().vid);
     }
     render();
     updateCaption();
@@ -1975,17 +2037,69 @@
     }, 700);
   }
 
+  // ---------- where a video was left ----------
+
+  // How far each video was watched is kept with the Library, on this computer: the second reached and
+  // the video's length. It draws the line under a video's picture in the directory, and it lets a long
+  // video go on from where it was left, in this sitting or an earlier one. It says nothing about taste
+  // and never moves a feed. A video is reported once three seconds of it have played (as for the
+  // History), then every ten seconds, and when it is paused or left.
+  //
+  // Going on from where it was left is for videos of five minutes and more, left at least fifteen
+  // seconds in and not finished: a short clip always starts at its start. The player says where it has
+  // gone ("Resumed at 12:40") with one button, or the 0 key, to start over.
+  const RESUME_LENGTH = 300, RESUME_IN = 15;
+  const finishedAt = (t, d) => d > 0 && (t >= d * 0.9 || (d - t <= 15 && t >= d / 2));   // the server's rule, in app/library.mjs
+  let watching = { vid: null, secs: 0, t: 0, d: 0, told: 0, fresh: false };
+  function tellReached(w) {
+    if (!w.fresh || w.secs < 3 || !(w.d > 0)) return;
+    w.fresh = false;
+    w.told = performance.now();
+    reachedAt.set(w.vid, { t: w.t, d: w.d });
+    signal('reached', w.vid, { t: Math.round(w.t), d: Math.round(w.d) });
+  }
+
+  let resumedTimer = 0;
+  function hideResumed() { clearTimeout(resumedTimer); $('#resumed').hidden = true; }
+  // Called when a video has just started playing in front, once for each time it is come to.
+  function resumeIfLeft(u) {
+    const vid = cur().vid;
+    if (u.resumeVid === vid) return;
+    u.resumeVid = vid;
+    const r = CHAT && !isOther(vid) ? reachedAt.get(vid) : null;
+    if (!r || r.d < RESUME_LENGTH || r.t < RESUME_IN || finishedAt(r.t, r.d)) return;
+    let now = 0;
+    try { now = u.player.getCurrentTime() || 0; } catch { /* no player */ }
+    if (now > r.t - 5) return;   // the player is there already: it was only paused while something else played
+    seekTo(r.t, 'where it was left');
+    $('#resumedAt').textContent = `Resumed at ${fmtTime(r.t)}`;
+    $('#resumed').hidden = false;
+    clearTimeout(resumedTimer);
+    resumedTimer = setTimeout(hideResumed, 7000);
+  }
+  function startOver() {
+    hideResumed();
+    if (!started) return;
+    seekTo(0, 'from the beginning');
+    flash('From the beginning', 900);
+  }
+  $('#restartBtn').addEventListener('click', startOver);
+
   // Catches sound changes we get no event for, such as a tap inside the player.
-  let watching = { vid: null, secs: 0 };
   setInterval(() => {
     const u = unit();
     if (!started || !u || !u.ready || !u.player.getPlayerState) return;
-    const playing = u.player.getPlayerState() === 1;
+    const state = u.player.getPlayerState(), playing = state === 1;
     // Three seconds of a video actually playing put it in the Library's history. Swiping past does not.
-    if (playing && CHAT) {
+    if (CHAT) {
       const vid = cur().vid;
-      if (watching.vid !== vid) watching = { vid, secs: 0 };
-      if (++watching.secs === 3) signal('watched', vid);
+      if (watching.vid !== vid) { tellReached(watching); watching = { vid, secs: 0, t: 0, d: 0, told: 0, fresh: false }; }
+      if (playing) {
+        if (++watching.secs === 3) signal('watched', vid);
+        const d = u.player.getDuration() || 0;
+        if (d > 0) { watching.t = u.player.getCurrentTime() || 0; watching.d = d; watching.fresh = true; }
+        if (watching.secs >= 3 && performance.now() - watching.told >= 10000) tellReached(watching);
+      } else if (state === 2 || state === 0) tellReached(watching);
     }
     const muted = u.player.isMuted();
     const needs = document.body.classList.contains('needs-unmute');
@@ -2017,6 +2131,8 @@
   let scrubbing = null;
   let flashTimer = 0;
   let tapTimer = 0;
+  let seekChain = null;   // the jumps a finger is adding up by tapping on: { dir, vid, t, total, until }
+  let hold = null;        // a press held on the video, playing it at twice the speed: { u }
 
   function fmtTime(s) {
     s = Math.max(0, Math.floor(s || 0));
@@ -2026,6 +2142,7 @@
 
   function paintProgress(p, b, t, dur) {
     scrub.style.setProperty('--p', p);
+    $('#miniLine').style.setProperty('--p', p);
     if (b != null) scrub.style.setProperty('--b', Math.max(b, p));
     $('#time').textContent = dur ? ` · ${fmtTime(t)} / ${fmtTime(dur)}` : '';
     $('#clock').textContent = dur ? `${fmtTime(t)} / ${fmtTime(dur)}` : '';
@@ -2034,11 +2151,15 @@
     scrub.setAttribute('aria-valuetext', `${fmtTime(t)} of ${fmtTime(dur)}`);
   }
 
-  function flash(text, ms = 650) {
+  // A word in the middle of the player for a moment, or on the side that was tapped ('left', 'right').
+  function flash(text, ms = 650, side = '') {
     clearTimeout(flashTimer);
     $('#notice').textContent = text;
-    document.body.classList.add('flash');
-    flashTimer = setTimeout(() => { document.body.classList.remove('flash'); updateNotice(); }, ms);
+    const b = document.body.classList;
+    b.add('flash');
+    b.toggle('seek-left', side === 'left');
+    b.toggle('seek-right', side === 'right');
+    flashTimer = setTimeout(() => { b.remove('flash', 'seek-left', 'seek-right'); updateNotice(); }, ms);
   }
 
   function scrubPoint(e) {
@@ -2071,6 +2192,52 @@
     if (!started || !u.ready) return;
     seekTo(u.player.getCurrentTime() + delta, `${delta > 0 ? '+' : ''}${delta} s`);
     flash(`${delta > 0 ? '+' : '−'}${Math.abs(delta)} s`);
+  }
+
+  // A finger's double tap jumps ten seconds to the side it tapped, and every further tap on that side
+  // within a moment adds ten more. The jumps are counted from where the first one started, because the
+  // player takes a moment to say where it is after being moved; the mark says the sum ("+30 s").
+  function seekMore(dir) {
+    const u = unit();
+    if (!started || !u.ready) return;
+    const now = performance.now(), vid = cur().vid, dur = u.player.getDuration() || 0;
+    const going = seekChain && seekChain.dir === dir && seekChain.vid === vid && now < seekChain.until;
+    const from = going ? seekChain.t : u.player.getCurrentTime() || 0;
+    const t = Math.min(Math.max(0, from + dir * 10), Math.max(0, dur - 1));
+    seekChain = { dir, vid, t, total: (going ? seekChain.total : 0) + 10, until: now + 800 };
+    const words = `${dir > 0 ? '+' : '−'}${seekChain.total} s`;
+    seekTo(t, `double tap, ${words}`);
+    flash(words, 800, dir < 0 ? 'left' : 'right');
+    peekUi();
+  }
+
+  // A press held still on the video plays it at twice the speed for as long as it is held, with a mark
+  // that says so. The chosen speed is not touched: letting go goes back to it. A player with one speed
+  // only, a paused video and a speed already that high leave a long press meaning nothing.
+  const HOLD_MS = 450, HOLD_RATE = 2;
+  function holdStart() {
+    const u = unit();
+    if (!drag || drag.axis || hold || !started || !u || !u.ready || document.body.classList.contains('needs-unmute')) return;
+    let state = 0;
+    try { state = u.player.getPlayerState(); } catch { /* no player */ }
+    if ((state !== 1 && state !== 3) || rate >= HOLD_RATE || !speedOptions().includes(HOLD_RATE)) return;
+    hold = { u };
+    drag.held = true;
+    u.player.setPlaybackRate(HOLD_RATE);
+    document.body.classList.add('holding');
+    updateNotice();
+    peekUi();
+    log(`held: ${HOLD_RATE}× until let go`);
+  }
+  function holdEnd() {
+    if (!hold) return;
+    const u = hold.u;
+    hold = null;
+    try { if (u.ready) u.player.setPlaybackRate(rate); } catch { /* the player is gone */ }
+    document.body.classList.remove('holding');
+    updateNotice();
+    peekUi();
+    log(`let go: back to ${rate}×`);
   }
 
   function scrubMove(e) {
@@ -2431,6 +2598,172 @@
     })));
   });
 
+  // ---------- picture quality ----------
+
+  // YouTube's player picks the picture quality by itself, by how large the player is on screen, and it
+  // is stingy: a video that has 1080p plays in 360p in the app's usual window (seen on 2026-12-05). The
+  // page around the player can still ask what is playing and what the video has, though YouTube no
+  // longer lists those calls, so the line under the title says it, everywhere.
+  //
+  // Asking for a quality is another matter: the published call does nothing any more. Only the app's
+  // own shell can do it, from inside the player's frame (shell/main.mjs says how), so the choice is
+  // made there alone. What the shell asks for is "up to this quality": the player then plays that, or
+  // the best the video has below it. Asked before a video starts, it costs nothing; asked for more in
+  // the middle of one, the player moved up without stopping when it was tried.
+  //
+  // "Automatic" is this page's own choice, not YouTube's: the lowest quality that covers the player in
+  // real screen dots, worked out again whenever the player changes size. A video that keeps stopping
+  // to load lowers it by a step for the rest of the session. The other choices are a quality by name,
+  // "1080p", which every video then plays in when it has it.
+  const QUALITY = [['highres', '4320p', 4320], ['hd2880', '2880p', 2880], ['hd2160', '2160p', 2160], ['hd1440', '1440p', 1440], ['hd1080', '1080p', 1080], ['hd720', '720p', 720], ['large', '480p', 480], ['medium', '360p', 360], ['small', '240p', 240], ['tiny', '144p', 144]];
+  const qualityName = q => (QUALITY.find(([k]) => k === q) || [])[1] || '';
+  const qualityRank = q => QUALITY.findIndex(([k]) => k === q);   // the best first
+  let qualityOff = !SHELL || !!SHARED;   // no shell around this page: the quality is shown and cannot be chosen
+  let qualityProbe = null;               // the one question to the shell whether it can do this
+  let qualityCeil = null;                // the best quality this connection kept up with, once one did not
+  let qualityAskAt = 0;                  // when the player was last asked, so that a stop this causes is not taken for a slow connection
+  let qualPref = mem.get('localStorage', 'webwalk.quality', 'auto');   // a quality's name, or "auto"
+  if (qualPref !== 'auto' && qualityRank(qualPref) < 0) qualPref = 'auto';
+
+  const qualityCan = () => (qualityProbe ||= qualityOff ? Promise.resolve() : askQuality()).then(() => !qualityOff);
+
+  // What the YouTube player in this slide says about the video `vid`: the quality playing now and the
+  // ones the video has, the best first. Null when it holds another video or says nothing.
+  function qualityOf(u, vid) {
+    if (!u || !u.ready || !u.yt || isOther(vid)) return null;
+    try {
+      if ((u.yt.getVideoData() || {}).video_id !== vid) return null;
+      const now = String(u.yt.getPlaybackQuality() || '');
+      const levels = (u.yt.getAvailableQualityLevels() || []).filter(q => qualityRank(q) >= 0).sort((a, b) => qualityRank(a) - qualityRank(b));
+      return qualityName(now) ? { now, levels } : null;
+    } catch { return null; }   // YouTube took these calls away: nothing is shown
+  }
+
+  // The lowest quality that covers the player as it is on screen now. A picture is as high as the
+  // player, or as high as its width allows a 16:9 picture to be, counted in the screen's own dots; a
+  // tenth short still counts as covered, so a 1080-line screen with a title bar gets 1080p.
+  function qualityForScreen() {
+    const box = stage.getBoundingClientRect();
+    const lines = Math.min(box.height, box.width * 9 / 16) * (window.devicePixelRatio || 1);
+    const fit = [...QUALITY].reverse().find(([, , n]) => n >= lines * 0.9);
+    return fit ? fit[0] : QUALITY[0][0];
+  }
+
+  // The quality to ask for now: the chosen one, or for "Automatic" the one that fits the screen, held
+  // down to what the connection kept up with.
+  function qualityWantNow() {
+    if (qualPref !== 'auto') return qualPref;
+    const fit = qualityForScreen();
+    return qualityCeil && qualityRank(fit) < qualityRank(qualityCeil) ? qualityCeil : fit;
+  }
+  // Of a video's own qualities, the one that choice comes to: the best one not above it.
+  const qualityWanted = levels => { const want = qualityWantNow(); return levels.find(q => qualityRank(q) >= qualityRank(want)) || levels[levels.length - 1] || null; };
+
+  async function askQuality(vid, want, exactly) {
+    if (qualityOff) return null;
+    try {
+      const res = want
+        ? await fetch('/api/quality', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ vid, want, exactly: !!exactly }) })
+        : await fetch('/api/quality', { cache: 'no-store' });
+      if (res.status === 404) { qualityOff = true; return null; }
+      return res.ok ? await res.json() : null;
+    } catch { return null; }
+  }
+
+  // Asks the player in this slide for the quality wanted now, for the video it holds. Each player keeps
+  // what it was asked, so this is said to every one of them: to the next video's when it starts
+  // loading ahead, and to the one in front when its video starts. Asking the same again changes
+  // nothing. A player that has only just been given its video may not know it yet, so it is asked
+  // again a few times.
+  //
+  // "Up to" never stops a video, but a video already playing only moves up once what is loaded ahead
+  // has played out. That is right when the player merely changed size, and wrong when somebody has
+  // just chosen from the menu: then (`atOnce`) the player is asked for exactly the quality the choice
+  // comes to for this video, which makes it load afresh and switch within seconds.
+  const heldBy = u => (MODE === 'single' ? cur().vid : u.vid);
+  async function askQualityFor(u, vid, tries = 0, atOnce = false) {
+    if (!vid || isOther(vid) || !(await qualityCan()) || heldBy(u) !== vid) return false;
+    const want = qualityWantNow();
+    const q = atOnce ? qualityOf(u, vid) : null;
+    const to = q ? qualityWanted(q.levels) : null;
+    const exact = to && to !== q.now ? to : '';
+    if (!exact && u.qualFor === vid && u.qualWant === want) return true;
+    if (isActive(u)) qualityAskAt = performance.now();
+    const answer = await askQuality(vid, exact || want, !!exact);
+    if (heldBy(u) !== vid) return false;
+    if (answer && answer.preferred === (exact || want)) {
+      if (exact) log(`${u.name} picture: asked for ${qualityName(exact)} now`);
+      else if (u.qualWant !== want) log(`${u.name} picture: asked for up to ${qualityName(want)}`);
+      u.qualFor = vid; u.qualWant = want;
+      return true;
+    }
+    if (tries < 8) setTimeout(() => askQualityFor(u, vid, tries + 1, atOnce), 300);
+    return false;
+  }
+
+  function onQuality(u, q) {
+    log(`${u.name} picture: ${qualityName(q) || q}`);
+    if (isActive(u)) updateCaption();
+  }
+
+  async function syncQuality(u, again) {
+    const vid = cur().vid;
+    u.qualVid = vid;
+    if (isOther(vid)) return;
+    askQualityFor(u, vid);
+    const can = await qualityCan();
+    if (cur().vid !== vid) return;
+    const q = qualityOf(u, vid);
+    // The player may not have its list yet at the very first moment of a video: one more look.
+    if ((!q || !q.levels.length) && !again) { setTimeout(() => { if (cur().vid === vid) syncQuality(u, true); }, 1200); return; }
+    if (q && can) $('#qualBtn').hidden = q.levels.length < 2;
+  }
+
+  // The player changed size (full screen, a panel folded, the window): what fits it may have changed.
+  let qualityResize = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(qualityResize);
+    qualityResize = setTimeout(() => { if (started && qualPref === 'auto' && !small) askQualityFor(unit(), cur().vid); }, 1200);
+  });
+
+  // A video that stops to load for six seconds on end, in the middle of playing, is more than this
+  // connection carries at this quality. "Automatic" then goes down a step, and stays there until the
+  // app is opened again. A stop right after the player was asked for a quality is its own doing.
+  let stallTimer = 0;
+  function watchStall(u, s) {
+    clearTimeout(stallTimer);
+    if (s !== 3 || qualityOff || qualPref !== 'auto' || !attempt || !attempt.done || performance.now() - qualityAskAt < 15000) return;
+    const vid = cur().vid;
+    stallTimer = setTimeout(() => {
+      const q = cur().vid === vid && isActive(u) ? qualityOf(u, vid) : null;
+      let state = 0;
+      try { state = u.player.getPlayerState(); } catch { /* no player */ }
+      const lower = q && state === 3 ? q.levels.find(l => qualityRank(l) > qualityRank(q.now)) : null;
+      if (!lower) return;
+      qualityCeil = lower;
+      log(`the video kept stopping to load: "Automatic" now goes up to ${qualityName(lower)}`);
+      askQualityFor(u, vid);
+    }, 6000);
+  }
+
+  $('#qualBtn').addEventListener('click', () => {
+    const vid = cur().vid, u = unit(), q = qualityOf(u, vid);
+    if (!q) return;
+    const chosen = qualPref === 'auto' ? 'auto' : qualityWanted(q.levels);
+    const pick = async (pref, label) => {
+      const before = qualPref;
+      qualPref = pref;
+      if (!(await askQualityFor(u, vid, 0, true))) { qualPref = before; flash('The player did not switch', 1500); return; }
+      mem.set('localStorage', 'webwalk.quality', qualPref);
+      log(`picture quality chosen: ${label}`);
+      flash(`Picture: ${label}`, 1300);
+    };
+    UI.menu($('#qualBtn'), [
+      { icon: chosen === 'auto' ? 'check' : 'screen', label: `Automatic${chosen === 'auto' ? ` (${qualityName(q.now)})` : ''}`, run: () => pick('auto', 'automatic') },
+      ...q.levels.map(l => ({ icon: l === chosen ? 'check' : 'screen', label: qualityName(l), run: () => pick(l, qualityName(l)) })),
+    ]);
+  });
+
   // ---------- what is known about the video, and its link ----------
 
   // Under the title (and in the app's panel) one line says where the video is from, who made it, and the
@@ -2547,7 +2880,7 @@
   // Our controls step back while a video is playing, in a window as well as in fullscreen: the video is
   // what is being watched. They are there again the moment the mouse moves, a key is pressed or it pauses.
   const canFade = () => immersive || (started && !document.body.classList.contains('paused'));
-  const canHide = () => canFade() && !scrubbing && $('#sheet').hidden && !underPointer() && !document.querySelector('#uiMenu, .pop.open');
+  const canHide = () => canFade() && !scrubbing && !hold && $('#sheet').hidden && !underPointer() && !document.querySelector('#uiMenu, .pop.open');
 
   // With the swipe layer, a finger shows and hides the controls by tapping, so only the mouse gets a
   // countdown. In Touch player mode taps go to the player and cannot toggle anything here, so there the
@@ -2556,6 +2889,14 @@
     clearTimeout(uiTimer);
     if (!canFade() || (immersive && !isPassthrough() && lastPointer !== 'mouse')) return;
     uiTimer = setTimeout(() => { if (canHide()) setUi(false); else armUiTimer(); }, UI_IDLE_MS);
+  }
+
+  // Shows the controls for a moment whatever is pointing: a finger that jumps or holds gets to see the
+  // time and the bar move, also in fullscreen where a finger otherwise shows them by tapping.
+  function peekUi() {
+    setUi(true);
+    clearTimeout(uiTimer);
+    if (canFade()) uiTimer = setTimeout(() => { if (canHide()) setUi(false); else armUiTimer(); }, UI_IDLE_MS);
   }
 
   // Touch player mode: what happens over the player is invisible to this page, except for two side
@@ -2620,16 +2961,19 @@
 
   // ---------- gesture layer ----------
 
-  // A single tap waits briefly in case a second one follows. Double tap: a side jumps 10 seconds,
-  // the middle third toggles fullscreen. A mouse double-click toggles fullscreen anywhere.
+  // A single tap waits briefly in case a second one follows. What a second one means goes by what is
+  // pointing, never by where: a mouse's double-click always toggles fullscreen, and a finger's double
+  // tap always jumps ten seconds, back on the left half and on on the right. Fullscreen has its button.
   function tap(x, pointerType) {
     if (document.body.classList.contains('needs-unmute')) return onTap();   // must run inside the gesture
+    const finger = pointerType !== 'mouse';
+    const dir = x < window.innerWidth / 2 ? -1 : 1;
+    // A third tap and later ones on the same side go on jumping.
+    if (finger && !tapTimer && seekChain && seekChain.dir === dir && performance.now() < seekChain.until) return seekMore(dir);
     if (tapTimer) {
       clearTimeout(tapTimer);
       tapTimer = 0;
-      const where = x / window.innerWidth;
-      if (pointerType === 'mouse' || (where > 1 / 3 && where < 2 / 3)) toggleFullscreen();
-      else seekBy(where < 0.5 ? -10 : 10);
+      if (finger) seekMore(dir); else toggleFullscreen();
     } else {
       tapTimer = setTimeout(() => {
         tapTimer = 0;
@@ -2649,6 +2993,7 @@
     // A finger that lands on the very top edge in fullscreen is pulling the system bars down.
     // Taps and sideways swipes from there still count; an up or down swipe does not.
     drag.edge = e.pointerType === 'touch' && e.clientY < EDGE_TOP && realFullscreen();
+    if (e.button === 0) drag.holdTimer = setTimeout(holdStart, HOLD_MS);
     dragOff.x = 0; dragOff.y = 0;
     try { gesture.setPointerCapture(e.pointerId); } catch { /* not fatal */ }
   });
@@ -2657,10 +3002,11 @@
     if (!drag || e.pointerId !== drag.id) return;
     drag.dx = e.clientX - drag.x0;
     drag.dy = e.clientY - drag.y0;
+    if (drag.held) return;   // a held press stays a held press, wherever the finger wanders
     // The first few pixels decide the direction, and the swipe stays on that one for the rest of the drag.
     if (!drag.axis) {
       const adx = Math.abs(drag.dx), ady = Math.abs(drag.dy);
-      if (Math.max(adx, ady) > 12) drag.axis = adx > ady ? 'x' : 'y';
+      if (Math.max(adx, ady) > 12) { drag.axis = adx > ady ? 'x' : 'y'; clearTimeout(drag.holdTimer); }
     }
     if (!started || !drag.axis || (drag.edge && drag.axis === 'y')) return;
     let px = drag.axis === 'x' ? drag.dx : 0;
@@ -2677,6 +3023,8 @@
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag;
     drag = null;
+    clearTimeout(d.holdTimer);
+    if (d.held) { holdEnd(); return kick(); }
     // Whatever the finger had pulled becomes part of the offset, which eases to zero from right there.
     off.x += dragOff.x; off.y += dragOff.y;
     dragOff.x = 0; dragOff.y = 0;
@@ -2822,6 +3170,7 @@
     else if (k === 'h' || k === 'H') { e.preventDefault(); go(-1, 0, 'key'); }
     else if (k === 'l' || k === 'L') { e.preventDefault(); go(1, 0, 'key'); }
     else if (k === 'f' || k === 'F') { e.preventDefault(); toggleFullscreen(); }
+    else if (k === '0') { e.preventDefault(); startOver(); }
     else if (k === 'c' || k === 'C') { e.preventDefault(); toggleCaptions(); }
     else if (CHAT && (k === 'y' || k === 'Y')) { e.preventDefault(); likeCurrent(); }
     else if (CHAT && (k === 's' || k === 'S')) { e.preventDefault(); saveCurrent(); }
@@ -2844,7 +3193,7 @@
 
   function updateNotice() {
     const b = document.body.classList;
-    $('#notice').textContent = b.contains('needs-unmute') ? 'Sound was blocked. Tap to turn it on.' : '';
+    $('#notice').textContent = b.contains('needs-unmute') ? 'Sound was blocked. Tap to turn it on.' : hold ? `${HOLD_RATE}×` : '';
   }
 
   function updateCaption() {
@@ -2857,6 +3206,13 @@
     if (SHARED && title) known.set(vid, title);   // a link carries no titles; what a player reports is kept for the grid
     $('#title').textContent = title || known.get(vid) || (SHARED ? '' : labelled(vid));   // TikTok's and Facebook's players give no title
     const facts = factsFor(vid, by);
+    // The picture quality the player is on, and the best this video has, when the player says.
+    const q = qualityOf(u, vid);
+    if (q) {
+      const best = q.levels[0];
+      facts.text += ` · ${qualityName(q.now)}`;
+      facts.tip += `. Playing in ${qualityName(q.now)}${best && best !== q.now ? `; this video goes up to ${qualityName(best)}` : best ? ', the best this video has' : ''}`;
+    }
     const line = $('#facts');
     line.replaceChildren(UI.icon(facts.platform), Object.assign(document.createElement('span'), { textContent: facts.text }));
     line.dataset.tip = facts.tip;
@@ -2888,7 +3244,7 @@
       $('#saveBtn').setAttribute('aria-pressed', String(!!m.saved));
       // The chat window around this page shows what is playing and why it is in the feed.
       if (window.parent !== window) {
-        window.parent.postMessage({ type: 'feed-now', id: vid, title: $('#title').textContent, author: m.author || by, why: m.why || '', saved: !!m.saved, liked: !!m.liked, where: $('#count').textContent }, location.origin);
+        window.parent.postMessage({ type: 'feed-now', id: vid, started, title: $('#title').textContent, author: m.author || by, why: m.why || '', saved: !!m.saved, liked: !!m.liked, where: $('#count').textContent }, location.origin);
       }
     }
   }
@@ -2898,10 +3254,44 @@
   // told, and loads the page again.
   //
   // The app window can also show all of this feed's videos at a glance (its directory). This page asks
-  // for that with the grid button or G. While the directory is up this page is tucked away behind it:
-  // paused, and deaf to the keyboard, until a video is picked there or the viewer comes back.
+  // for that with the grid button or G. With nothing started yet, or once the small player below was
+  // closed, this page is tucked away behind the directory while it is up: paused, and deaf to the
+  // keyboard, until a video is picked there or the viewer comes back.
+  //
+  // A video that is on is not hidden behind the directory: the app window makes this page
+  // small and puts it in a corner (the small player), where it plays on. This page is then told so
+  // (`feed-mini`) and shows its small controls in place of the usual ones. It stays deaf to the
+  // keyboard, which belongs to the directory, and it leaves the picture quality as it was, so that
+  // coming back to the full player needs nothing loaded again.
   let away = false;
   let held = false;   // while away, the video must stay paused even if its player starts by itself
+  let small = false;  // this page is the small player
+  function setSmall(on) {
+    on = !!on;
+    if (small === on) return;
+    small = on;
+    away = on;
+    document.body.classList.toggle('mini', on);
+    overSmall(false);   // its buttons wait for the mouse to come over it
+    if (on) { UI.closeMenu(); hideResumed(); for (const p of document.querySelectorAll('.pop.open')) p.classList.remove('open'); }
+    else { setUi(true); armUiTimer(); }
+    log(on ? 'now the small player' : 'the full player again');
+  }
+  // The small player's buttons are there while the mouse is over it and gone when it leaves. The mouse
+  // leaving is heard three ways, because one missed would leave them up for good: from the small
+  // player itself, from this page, and from the app window, which sees the mouse leave the frame.
+  function overSmall(on) {
+    $('#mini').classList.toggle('over', on);
+    if (!on && document.activeElement && $('#mini').contains(document.activeElement)) document.activeElement.blur();
+  }
+  for (const type of ['pointerenter', 'pointermove']) $('#mini').addEventListener(type, e => { if (e.pointerType === 'mouse') overSmall(true); });
+  $('#mini').addEventListener('pointerleave', () => overSmall(false));
+  document.documentElement.addEventListener('mouseleave', () => overSmall(false));
+  const tellApp = type => window.parent.postMessage({ type }, location.origin);
+  $('#miniOpen').addEventListener('click', () => tellApp('feed-expand'));
+  $('#miniPlay').addEventListener('click', onTap);
+  $('#miniNext').addEventListener('click', () => go(0, 1, 'button'));
+  $('#miniClose').addEventListener('click', () => tellApp('feed-mini-close'));
   function askDirectory() {
     if (!inApp || !CHAT) return;
     if (immersive) toggleFullscreen();
@@ -2910,6 +3300,8 @@
   $('#dirBtn').addEventListener('click', () => (SHARED ? showGrid() : askDirectory()));
   window.addEventListener('message', e => {
     if (e.origin !== location.origin || e.source !== window.parent || !e.data) return;
+    if (e.data.type === 'feed-mini') { setSmall(e.data.on); return; }
+    if (e.data.type === 'feed-mini-out') { overSmall(false); return; }
     if (e.data.type === 'feed-pause') {
       away = true;
       held = true;
