@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<script>
+// The site's bare address is where people arrive who were told its name and nothing else, so it shows
+// the page about Webwalk (get.html). This page is for a feed: it stays for a link that carries one,
+// and for a link that cannot be read, which gets the front page with a line saying so. It is decided
+// here, before anything is drawn. A copy on this computer keeps the test feed, and does the same as
+// the public address when asked to (?front=get), which is how the checks look at it.
+(() => {
+  const asked = new URLSearchParams(location.search);
+  const home = !location.hostname || /^(localhost$|127\.|10\.|192\.168\.|\[)/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname);
+  const bare = !asked.has('chat') && !asked.has('shell') && !/webwalk-/.test(location.hash);
+  if (bare && (home ? asked.get('front') === 'get' : !asked.has('front'))) location.replace('get.html');
+})();
+</script>
 <title>Webwalk feed</title>
 <!-- For the public copy of this page: what a chat app shows when somebody posts a feed's link. It is
      the same for every feed, because what follows "#" in a link is never sent to any server. -->
@@ -740,10 +753,11 @@
     } catch { return null; }
   }
   const SHARED = CHAT ? null : readShared(location.hash);
-  // The bare public address has no feed to play. There the page says what this site is and whose it
-  // is (the front page) and stops: no player is made. A visitor, or a program judging the site, should
-  // never meet other companies' players here under no name. A copy on this computer keeps the test
-  // feed, and shows the front page for ?front=1.
+  // The bare public address has no feed to play, and sends a browser on to the page about Webwalk
+  // (see the top of this file). What is left for the front page is a link that cannot be read, and
+  // ?front=1: there the page says what this site is and whose it is and stops, and no player is made.
+  // A visitor, or a program judging the site, should never meet other companies' players here under
+  // no name. A copy on this computer keeps the test feed, and shows the front page for ?front=1.
   const AT_HOME = !location.hostname || /^(localhost$|127\.|10\.|192\.168\.|\[)/.test(location.hostname) || /\.(localhost|test)$/.test(location.hostname);
   const HERE = location.href.replace(/[?#].*$/, '');
   const FRONT_AT = AT_HOME ? `${HERE}?front=1` : HERE;
