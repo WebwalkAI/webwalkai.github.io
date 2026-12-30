@@ -1540,7 +1540,7 @@
 
     attach() {
       if (!this.vid) return;
-      if (!fbScript) { this.startTimer = setTimeout(() => { this.startTimer = 0; this.attach(); }, 250); return; }   // Facebook's script is still on its way
+      if (!fbScript) { needFacebook(); this.startTimer = setTimeout(() => { this.startTimer = 0; this.attach(); }, 250); return; }   // Facebook's script is asked for now, or still on its way
       if (this.box) {
         for (const s of this.subs) { try { s.release(); } catch { /* already gone */ } }
         this.subs = [];
@@ -1722,7 +1722,25 @@
     getOptions() { return []; }
   }
 
-  // Loaded in the shell only. Facebook's script calls this once it is ready.
+  // Facebook's player script is asked for the first time a Facebook video is to be shown, and not
+  // before: a feed with no Facebook video in it says nothing to Facebook. In the shell only (see SHELL).
+  let fbAsked = false;
+  function needFacebook() {
+    if (fbAsked || !SHELL) return;
+    fbAsked = true;
+    const root = document.createElement('div');
+    root.id = 'fb-root';
+    document.body.appendChild(root);
+    const sdk = document.createElement('script');
+    sdk.src = 'https://connect.facebook.net/en_US/sdk.js';
+    sdk.async = true;
+    sdk.crossOrigin = 'anonymous';
+    sdk.onerror = () => log('Facebook player script failed to load');
+    document.head.appendChild(sdk);
+    log('Facebook player script asked for');
+  }
+
+  // Facebook's script calls this once it is ready.
   window.fbAsyncInit = () => {
     FB.init({ xfbml: false, version: 'v19.0' });
     FB.Event.subscribe('xfbml.ready', msg => {
@@ -3861,18 +3879,7 @@
     };
     document.head.appendChild(api);
 
-    // Facebook's player script, in the shell only (see SHELL).
-    if (SHELL) {
-      const root = document.createElement('div');
-      root.id = 'fb-root';
-      document.body.appendChild(root);
-      const sdk = document.createElement('script');
-      sdk.src = 'https://connect.facebook.net/en_US/sdk.js';
-      sdk.async = true;
-      sdk.crossOrigin = 'anonymous';
-      sdk.onerror = () => log('Facebook player script failed to load');
-      document.head.appendChild(sdk);
-    }
+    // (Facebook's player script is not asked for here: see needFacebook.)
 
     // The chat window asks for this when the viewer has just picked a chat there: that click is the
     // tap, so the first video starts without a second one here.
