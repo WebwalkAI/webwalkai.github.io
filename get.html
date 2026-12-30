@@ -135,13 +135,13 @@
   .pick button[aria-checked="true"] { border-color: var(--accent); background: rgba(255, 107, 26, .12); box-shadow: 0 0 24px var(--glow-faint); }
   #says { max-width: 34em; margin: 0 auto 18px; }
   #list { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 0 0 14px; }
-  #list[hidden], #download[hidden], #says[hidden], #mac[hidden] { display: none; }
+  #list[hidden], #download[hidden], #toSelf[hidden], #says[hidden], #mac[hidden] { display: none; }
   #email { flex: 0 1 300px; min-width: 0; height: 46px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line2); background: var(--ink); color: var(--text); font: 16px/1 var(--font); }
   #email::placeholder { color: #6B6B75; }
   #email:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   /* A box no person sees or reaches. A program that fills in every box gives itself away with it. */
   .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-  #download { margin: 0 0 18px; }
+  #download, #toSelf { margin: 0 0 18px; }
   /* Under the download: the way to the list for somebody who is not on Windows. It reads as a line of text. */
   #mac { appearance: none; display: block; margin: 0 auto 18px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--dim); font: 14px/1.4 var(--font); text-decoration: underline; text-underline-offset: 3px; }
   #mac:hover, #mac:focus-visible { color: var(--accent); outline: none; }
@@ -238,6 +238,7 @@
     </div>
     <p id="says" hidden></p>
     <a class="named go" id="download" rel="noopener" hidden><span data-icon="update"></span>Download for Windows</a>
+    <button class="named go" type="button" id="toSelf" hidden><span data-icon="share"></span>Send it to my computer</button>
     <button type="button" id="mac" hidden>Not on Windows?</button>
     <form id="list" novalidate hidden>
       <input type="email" id="email" placeholder="you@example.com" aria-label="Your email address" autocomplete="email" inputmode="email" maxlength="200">
@@ -275,6 +276,14 @@
   const listOpen = () => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(LIST_AT) || !!window.getTest.send;
   const canDownload = /^https:\/\/github\.com\/WebwalkAI\/webwalk\/releases\/download\/v[\d.]+\/Webwalk-Setup-[\d.]+\.exe$/.test(DOWNLOAD);
 
+  // A phone cannot run Webwalk, and a download for Windows is of no use on one. A visitor on a phone
+  // is offered, in the download's place, a way to send the site's address to themselves: the phone's
+  // own share sheet, or where a browser has none, the address copied. Nothing of it reaches us, and
+  // no address of theirs is asked for. The checks say for themselves whether this is a phone.
+  const SITE = 'https://webwalk.ai/';
+  const onPhone = () => window.getTest.phone ?? (navigator.userAgentData ? navigator.userAgentData.mobile
+    : /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)));
+
   let has = null;      // 'chatgpt', 'claude' or 'neither' once the visitor has said
   let mac = false;     // the visitor has one of the two and said they are not on Windows
   let joined = false;
@@ -282,6 +291,7 @@
   const SAYS = {
     chatgpt: 'You sign in with ChatGPT inside the app, and nothing else has to be installed.',
     claude: 'Webwalk uses the Claude Code that is installed and signed in on your computer.',
+    phone: 'Webwalk runs on a Windows computer. Send this page to yourself and open it there.',
     mac: 'Webwalk is for Windows today. A version for the Mac is not out yet: leave your address to hear when it is.',
     waiting: 'Webwalk is not open for download yet. Leave your address and you hear when it is.',
     neither: 'Webwalk needs one of the two for now. Leave your address to hear when that changes, and to tell us it is wanted.',
@@ -301,11 +311,13 @@
     if (!has) return;
     // Somebody with one of the two gets the download, and under it the way to the list for a Mac.
     const download = has !== 'neither' && canDownload && !mac;
-    $('#download').hidden = !download;
+    const phone = download && onPhone();
+    $('#download').hidden = !download || phone;
+    $('#toSelf').hidden = !phone;
     if (download) $('#download').href = DOWNLOAD;
     $('#mac').hidden = !download || joined || !listOpen();
     $('#list').hidden = download || joined || !listOpen();
-    $('#says').textContent = download ? SAYS[has] : !listOpen() ? SAYS.closed : has === 'neither' ? SAYS.neither : mac ? SAYS.mac : SAYS.waiting;
+    $('#says').textContent = phone ? SAYS.phone : download ? SAYS[has] : !listOpen() ? SAYS.closed : has === 'neither' ? SAYS.neither : mac ? SAYS.mac : SAYS.waiting;
     $('#says').hidden = joined && !download;
   }
 
@@ -321,6 +333,22 @@
   }
 
   $('#download').addEventListener('click', () => count('get-download'));
+  // For the checks: they put their own "share" beside their own "send", so that the test copy opens
+  // no share sheet and never touches the clipboard.
+  const share = what => (window.getTest.share || (async what => {
+    if (navigator.share) return navigator.share(what);
+    await navigator.clipboard.writeText(what.url);
+    return 'copied';
+  }))(what);
+  $('#toSelf').addEventListener('click', async () => {
+    count('get-to-self');
+    try {
+      if (await share({ title: 'Webwalk', text: 'Webwalk: any video feed you can describe', url: SITE }) === 'copied') say('The address is copied. Paste it into a message to yourself.', 'good');
+    } catch (e) {
+      // Closing the share sheet without choosing is not a failure. Anything else: the address in words.
+      if (!e || e.name !== 'AbortError') say('Open webwalk.ai on your computer.');
+    }
+  });
   $('#mac').addEventListener('click', () => {
     mac = true;
     count('get-wants-mac');
