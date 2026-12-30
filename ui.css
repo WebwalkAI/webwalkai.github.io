@@ -1,0 +1,142 @@
+/* The look of everything that is ours, shared by the app window (app.html) and the feed inside it
+   (index.html). The rule behind it: the video belongs to the platform, the layer on top belongs to us,
+   and the two should never be confused. So every control of ours has the same shape and the same one
+   colour, a tangerine orange, and it glows only where the pointer or the selection is. */
+
+@font-face { font-family: 'Inter Variable'; src: url('fonts/inter-latin-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter Variable'; src: url('fonts/inter-latin-ext-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+/* Bricolage Grotesque grows narrower and tighter as it grows larger (its optical size), by itself. */
+@font-face { font-family: 'Bricolage Grotesque Variable'; src: url('fonts/bricolage-grotesque-latin-opsz-normal.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+  --accent: #FF6B1A; --accent-soft: #FFA36B; --glow: rgba(255, 107, 26, .45); --glow-faint: rgba(255, 107, 26, .22);
+  --ink: #0B0B0D; --black: #000; --card: #101013; --raised: #15161A; --hover: #141418; --pop: #17171B;
+  --line: #1D1D21; --line2: #2C2C33; --text: #F4F4F6; --dim: #9C9CA6; --soft: #B6B6BF;
+  --warn: #FFD75E; --bad: #FF8080;
+  --font: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --display: 'Bricolage Grotesque Variable', var(--font);
+}
+
+/* ---------- the icon button: every action of ours ---------- */
+
+.ib {
+  appearance: none; position: relative; display: inline-grid; place-items: center; flex: none;
+  width: 44px; height: 44px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .18); background: rgba(14, 14, 16, .46); color: var(--text);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+  font: 600 12px/1 var(--font); font-variant-numeric: tabular-nums;
+  transition: box-shadow .18s, border-color .18s, color .18s, background .18s, opacity .18s;
+}
+.ib:hover, .ib:focus-visible, .ib[aria-pressed="true"], .ib.on {
+  border-color: var(--accent); color: var(--accent); outline: none;
+  box-shadow: 0 0 0 1px var(--accent), 0 0 18px var(--glow);
+}
+.ib:disabled { opacity: .35; cursor: default; box-shadow: none; border-color: rgba(255, 255, 255, .18); color: var(--text); }
+.ib svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.ib svg .solid { fill: currentColor; stroke: none; }
+/* On a panel there is nothing behind the button to blur, so it is flat until it is used. */
+.ib.flat { border-radius: 12px; border-color: transparent; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--soft); }
+.ib.flat:hover, .ib.flat:focus-visible, .ib.flat[aria-pressed="true"], .ib.flat.on { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 14px rgba(255, 107, 26, .32); }
+.ib.flat:disabled { border-color: transparent; color: var(--soft); box-shadow: none; }
+.ib.small { width: 32px; height: 32px; border-radius: 9px; }
+.ib.small svg { width: 16px; height: 16px; }
+/* The one filled button: the thing to do next. */
+.ib.go { background: var(--accent); border-color: var(--accent); color: var(--ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.ib.go:hover, .ib.go:focus-visible { color: var(--ink); box-shadow: 0 0 22px rgba(255, 107, 26, .6); }
+.ib.go:disabled { background: var(--raised); border-color: var(--line2); color: var(--dim); }
+.ib.big { width: 76px; height: 76px; }
+.ib.big svg { width: 34px; height: 34px; }
+/* A dot on a button: something is waiting behind it (unsaved changes, say). */
+.ib .dot { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+/* The button that carries words. It is only for the public pages: somebody who has never seen Webwalk
+   has no reason to hover over an icon to find out what it does. Filled ("go"), it is the thing to do next. */
+.named {
+  appearance: none; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 18px 0 14px; border-radius: 999px;
+  border: 1px solid var(--accent); background: rgba(0, 0, 0, .4); color: var(--accent); font: 600 15px/1 var(--display); cursor: pointer;
+  text-decoration: none; white-space: nowrap; transition: box-shadow .15s, background .15s;
+}
+.named:hover, .named:focus-visible { background: rgba(255, 107, 26, .12); box-shadow: 0 0 18px rgba(255, 107, 26, .35); outline: none; }
+.named.go { background: var(--accent); color: var(--ink); }
+.named.go:hover, .named.go:focus-visible { background: var(--accent); box-shadow: 0 0 22px rgba(255, 107, 26, .6); }
+.named[hidden] { display: none; }
+.named span { display: inline-flex; }
+.named svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Webwalk's mark and name together, as the public pages open with. */
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font: 600 19px/1 var(--display); letter-spacing: .01em; text-decoration: none; }
+.brand .mark { display: grid; place-items: center; flex: none; width: 34px; height: 34px; color: var(--accent); }
+.brand svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.47; stroke-linecap: round; stroke-linejoin: round; }
+.brand svg .solid { fill: currentColor; stroke: none; }
+/* The mark keeps its filled head wherever it is drawn, also on a button with words. */
+.named svg[data-name="webwalk"] .solid { fill: currentColor; stroke: none; }
+
+/* A page of words on the public site (the privacy page, the terms): one column that is easy to read. */
+html:has(body.doc) { background: var(--ink); }
+body.doc {
+  margin: 0; min-height: 100vh; color: var(--soft); font: 16px/1.65 var(--font); -webkit-font-smoothing: antialiased;
+  background: radial-gradient(900px 480px at 50% -160px, rgba(255, 107, 26, .10), transparent 70%) no-repeat var(--ink);
+}
+body.doc main { box-sizing: border-box; max-width: 700px; margin: 0 auto; padding: 44px 22px 72px; }
+body.doc h1 { font: 600 clamp(34px, 7.6vw, 50px)/1.06 var(--display); letter-spacing: -.02em; color: var(--text); margin: 54px 0 8px; }
+body.doc h2 { font: 600 23px/1.25 var(--display); color: var(--text); margin: 44px 0 10px; }
+body.doc h3 { font: 600 16px/1.4 var(--font); color: var(--text); margin: 26px 0 6px; }
+body.doc p, body.doc ul { margin: 0 0 14px; }
+body.doc ul { padding-left: 20px; }
+body.doc li { margin: 0 0 7px; }
+body.doc li::marker { color: var(--accent); }
+body.doc strong { color: var(--text); font-weight: 600; }
+body.doc a:not(.brand) { color: var(--accent); text-underline-offset: 3px; }
+body.doc .when { color: var(--dim); font-size: 14px; margin: 0 0 26px; }
+/* The whole of it in a few lines, for somebody who reads no further. */
+body.doc .short { background: var(--card); border: 1px solid var(--line2); border-radius: 20px; padding: 20px 22px 8px; color: var(--text); }
+/* Something that is not settled yet. No page goes out with one of these in it. */
+body.doc .open { background: none; color: var(--warn); border-bottom: 1px dashed var(--warn); }
+body.doc .foot { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; color: var(--dim); }
+body.doc .foot.plain { margin-top: 14px; padding-top: 0; border-top: 0; }
+
+/* ---------- tooltips: every icon explains itself ---------- */
+
+#uiTip {
+  position: fixed; z-index: 1000; left: 0; top: 0; max-width: 280px; pointer-events: none; opacity: 0; transition: opacity .12s;
+  background: var(--pop); color: var(--text); border: 1px solid var(--line2); border-radius: 9px; padding: 7px 10px;
+  font: 500 12px/1.3 var(--font); box-shadow: 0 8px 28px rgba(0, 0, 0, .55); text-shadow: none; white-space: normal;
+}
+#uiTip.show { opacity: 1; }
+#uiTip kbd { margin-left: 9px; font: 600 11px/1 var(--font); color: var(--accent); white-space: nowrap; }
+
+/* ---------- small menus and passing messages ---------- */
+
+#uiMenu {
+  position: fixed; z-index: 900; min-width: 184px; padding: 6px; background: var(--pop); border: 1px solid var(--line2);
+  border-radius: 13px; box-shadow: 0 14px 40px rgba(0, 0, 0, .6); font: 14px/1.3 var(--font); color: var(--text);
+  max-height: min(430px, calc(100vh - 24px)); overflow: auto;
+}
+#uiMenu button {
+  appearance: none; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 12px;
+  background: none; border: 0; border-radius: 9px; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+#uiMenu button:hover, #uiMenu button:focus-visible { background: #1E1F24; color: var(--accent); outline: none; }
+#uiMenu button.danger:hover, #uiMenu button.danger:focus-visible { color: var(--bad); }
+#uiMenu svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+#uiToast {
+  position: fixed; z-index: 950; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px;
+  padding: 6px 6px 6px 16px; background: var(--pop); border: 1px solid var(--line2); border-radius: 26px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .6); font: 500 13px/1.3 var(--font); color: var(--text); max-width: min(520px, 90vw);
+}
+#uiToast[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .ib, #uiTip { transition: none; } }
+
+/* A button that is switched off altogether takes no room. */
+.ib[hidden] { display: none; }
+
+/* Scroll bars, where there are any, are thin and dark. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: #45454f; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-corner { background: transparent; }

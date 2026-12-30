@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Get Webwalk</title>
+<meta name="description" content="Webwalk is a desktop app that builds video feeds to your order, from YouTube, TikTok and Facebook, and plays them in one player.">
+<meta property="og:title" content="Get Webwalk">
+<meta property="og:description" content="A desktop app that builds video feeds to your order, from YouTube, TikTok and Facebook, and plays them in one player.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://webwalkai.github.io/icon-512.png">
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="ui.css">
+<style>
+  /* The public page where Webwalk can be had. The shared look (colours, fonts, buttons) is in ui.css. */
+  * { box-sizing: border-box; }
+  html { background: var(--ink); }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text); font: 16px/1.55 var(--font);
+    background: radial-gradient(900px 480px at 50% -160px, rgba(255, 107, 26, .13), transparent 70%) no-repeat var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 620px; margin: 0 auto; padding: 44px 22px 64px; }
+  h1 { font: 600 clamp(36px, 8.4vw, 58px)/1.04 var(--display); letter-spacing: -.02em; margin: 54px 0 18px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lead { font-size: 18px; color: var(--soft); margin: 0 0 40px; max-width: 34em; }
+
+  .card { background: var(--card); border: 1px solid var(--line2); border-radius: 20px; padding: 26px 24px 22px; }
+  .card h2 { font: 600 22px/1.2 var(--display); margin: 0 0 8px; }
+  .card p { margin: 0 0 18px; }
+  .dim { color: var(--dim); }
+
+  /* The one question: it decides what the page offers, and its answer is what we most want to know. */
+  .pick { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 20px; }
+  .pick button {
+    appearance: none; flex: 1 1 140px; height: 48px; padding: 0 16px; border-radius: 14px; cursor: pointer;
+    border: 1px solid var(--line2); background: var(--raised); color: var(--text); font: 500 15px/1 var(--font);
+    transition: border-color .15s, color .15s, box-shadow .15s;
+  }
+  .pick button:hover, .pick button:focus-visible { border-color: var(--accent); outline: none; }
+  .pick button[aria-checked="true"] { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 18px var(--glow-faint); }
+
+  #list { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
+  #list[hidden], #download[hidden], #says[hidden], #mac[hidden] { display: none; }
+  #email {
+    flex: 1 1 220px; min-width: 0; height: 46px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line2);
+    background: var(--ink); color: var(--text); font: 16px/1 var(--font);
+  }
+  #email::placeholder { color: #6B6B75; }
+  #email:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  /* A box no person sees or reaches. A program that fills in every box gives itself away with it. */
+  .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  #download { margin: 0 0 18px; }
+  /* Under the download: the way to the list for somebody who is not on Windows. It reads as a line of text. */
+  #mac { appearance: none; display: block; margin: 0 0 18px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--dim); font: 14px/1.4 var(--font); text-decoration: underline; text-underline-offset: 3px; }
+  #mac:hover, #mac:focus-visible { color: var(--accent); outline: none; }
+  #result { margin: 0 0 6px; }
+  #result:empty { display: none; }
+  #result.bad { color: var(--warn); }
+  #result.good { display: flex; align-items: center; gap: 8px; color: var(--accent); font-weight: 600; }
+  #result svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .fine { font-size: 13px; color: var(--dim); margin: 14px 0 0 !important; }
+  /* Under the card: whose site this is. */
+  .about { margin: 26px 2px 0 !important; }
+  .fine a { color: var(--accent); text-underline-offset: 3px; }
+  @media (max-width: 420px) { main { padding-top: 30px; } h1 { margin-top: 40px; } .card { padding: 22px 18px 18px; } #list .named { flex: 1 1 100%; justify-content: center; } }
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="./" aria-label="About Webwalk"><span class="mark" data-icon="webwalk"></span>Webwalk</a>
+  <h1>Say what you want to <em>watch.</em></h1>
+  <p class="lead">Webwalk is a desktop app that builds video feeds to your order. Describe a feed in a chat, and it finds the videos on YouTube, TikTok and Facebook and plays them in one player. The feed keeps growing, steered by what you like.</p>
+
+  <section class="card">
+    <h2>Get Webwalk</h2>
+    <p class="dim">Webwalk is free. Its thinking is done by an AI plan of your own, ChatGPT or Claude Code, on your own computer. Which do you have?</p>
+    <div class="pick" role="radiogroup" aria-label="Which do you have: ChatGPT, Claude Code, or neither?">
+      <button type="button" role="radio" aria-checked="false" data-has="chatgpt">ChatGPT</button>
+      <button type="button" role="radio" aria-checked="false" data-has="claude">Claude Code</button>
+      <button type="button" role="radio" aria-checked="false" data-has="neither">Neither</button>
+    </div>
+    <p id="says" hidden></p>
+    <a class="named go" id="download" rel="noopener" hidden><span data-icon="update"></span>Download for Windows</a>
+    <button type="button" id="mac" hidden>Not on Windows?</button>
+    <form id="list" novalidate hidden>
+      <input type="email" id="email" placeholder="you@example.com" aria-label="Your email address" autocomplete="email" inputmode="email" maxlength="200">
+      <input type="text" class="trap" id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="named go" type="submit"><span data-icon="send"></span>Join the list</button>
+    </form>
+    <p id="result" role="status"></p>
+    <p class="fine">Your address is used only to write to you about Webwalk. This page counts visits without cookies and without knowing who you are. More on the <a href="privacy.html">privacy page</a>.</p>
+  </section>
+  <p class="fine about">Webwalk is an independent project. It is not affiliated with YouTube, TikTok or Facebook. By downloading or using Webwalk you agree to its <a href="terms.html">terms of use</a> and to what the <a href="privacy.html">privacy page</a> says. Questions and reports: <a href="https://github.com/WebwalkAI/webwalkai.github.io/issues" rel="noopener">github.com/WebwalkAI</a>.</p>
+</main>
+
+<script src="ui.js"></script>
+<script src="count.js"></script>
+<script>
+(() => {
+  const $ = q => document.querySelector(q);
+
+  // Where an address left here is kept: a small script in front of a sheet (tools/waitlist-sheet.gs
+  // says how it is set up). With this empty, the page takes no addresses and says so.
+  const LIST_AT = 'https://script.google.com/macros/s/AKfycbz5WGRnTvuv4TbPIRmpdtCVyYmCzc-GNc3wayAqGFSG0zSGTtcRF4LxXkPUEcOG_BwHWQ/exec';
+  // Where the installer can be had: one version's file among the public releases. An installed copy
+  // brings itself up to date, so this need not be the newest; raise it when a version is published.
+  // With this empty, the page offers the list in the download's place.
+  const DOWNLOAD = 'https://github.com/WebwalkAI/webwalk/releases/download/v0.3.1/Webwalk-Setup-0.3.1.exe';
+
+  const EMAIL = /^[A-Za-z0-9][A-Za-z0-9._%+-]*@[A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z]{2,}$/;
+  const FROM_LINK = new URLSearchParams(location.search).get('from') === 'link';   // came from a feed's link
+  const count = (name, how) => { if (window.COUNT) window.COUNT.count(name, how); };
+  // For the checks: they put their own "send" here, so that no address leaves the test copy.
+  window.getTest = {};
+  const listOpen = () => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(LIST_AT) || !!window.getTest.send;
+  const canDownload = /^https:\/\/github\.com\/WebwalkAI\/webwalk\/releases\/download\/v[\d.]+\/Webwalk-Setup-[\d.]+\.exe$/.test(DOWNLOAD);
+
+  let has = null;      // 'chatgpt', 'claude' or 'neither' once the visitor has said
+  let mac = false;     // the visitor has one of the two and said they are not on Windows
+  let joined = false;
+
+  const SAYS = {
+    chatgpt: 'You sign in with ChatGPT inside the app, and nothing else has to be installed.',
+    claude: 'Webwalk uses the Claude Code that is installed and signed in on your computer.',
+    mac: 'Webwalk is for Windows today. A version for the Mac is not out yet: leave your address to hear when it is.',
+    waiting: 'Webwalk is not open for download yet. Leave your address and you hear when it is.',
+    neither: 'Webwalk needs one of the two for now. Leave your address to hear when that changes, and to tell us it is wanted.',
+    closed: 'The list is not open yet. Please come back soon.',
+  };
+
+  function say(text, kind = '') {
+    const line = $('#result');
+    line.className = kind;
+    line.textContent = '';
+    if (kind === 'good') line.appendChild(UI.icon('check'));
+    line.append(text);
+  }
+
+  function paint() {
+    for (const b of document.querySelectorAll('.pick button')) b.setAttribute('aria-checked', String(b.dataset.has === has));
+    if (!has) return;
+    // Somebody with one of the two gets the download, and under it the way to the list for a Mac.
+    const download = has !== 'neither' && canDownload && !mac;
+    $('#download').hidden = !download;
+    if (download) $('#download').href = DOWNLOAD;
+    $('#mac').hidden = !download || joined || !listOpen();
+    $('#list').hidden = download || joined || !listOpen();
+    $('#says').textContent = download ? SAYS[has] : !listOpen() ? SAYS.closed : has === 'neither' ? SAYS.neither : mac ? SAYS.mac : SAYS.waiting;
+    $('#says').hidden = joined && !download;
+  }
+
+  for (const b of document.querySelectorAll('.pick button')) {
+    b.addEventListener('click', () => {
+      has = b.dataset.has;
+      mac = false;
+      count(`get-has-${has}`);
+      if (!joined) say('');
+      paint();
+      if (!$('#list').hidden) $('#email').focus({ preventScroll: true });
+    });
+  }
+
+  $('#download').addEventListener('click', () => count('get-download'));
+  $('#mac').addEventListener('click', () => {
+    mac = true;
+    count('get-wants-mac');
+    paint();
+    $('#email').focus({ preventScroll: true });
+  });
+
+  // The answer of the sheet's script cannot be read from another site's page, so "sent" here means
+  // that the request left and the other side was reached.
+  const send = said => (window.getTest.send || (what => fetch(LIST_AT, { method: 'POST', mode: 'no-cors', body: new URLSearchParams(what) })))(said);
+
+  $('#list').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (joined || !has || !listOpen()) return;
+    const email = $('#email').value.trim();
+    if (!EMAIL.test(email) || email.length > 200) { say('That does not look like an email address.', 'bad'); $('#email').focus(); return; }
+    const done = () => { joined = true; paint(); say('You are on the list.', 'good'); };
+    if ($('#website').value) return done();   // filled in by a program: thanked, and not kept
+    say('Sending…');
+    try {
+      await send({ email, has, from: FROM_LINK ? 'link' : '' });
+      count(has === 'neither' ? 'get-joined-other' : mac ? 'get-joined-mac' : 'get-joined-waiting');
+      done();
+    } catch {
+      say('The list could not be reached. Check the connection and try once more.', 'bad');
+    }
+  });
+
+  count('get-visit', { from: true });
+})();
+</script>
+</body>
+</html>
