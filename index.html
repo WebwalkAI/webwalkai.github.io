@@ -3820,6 +3820,9 @@
       // The feed is in the link itself; nothing is fetched, and nothing of the feed is reported.
       $('#modePill').textContent += ' · link';
       count(SHARED.rows.length ? 'link-opened' : 'link-empty', { from: true });
+      // One of the ready feeds on the page where Webwalk can be had says so in its address, so that
+      // those openings can be told from the links people send each other.
+      if (PARAMS.get('from') === 'get') count('link-from-get');
       // The heading says what the page is, in our words. The link's name is somebody else's text: it
       // is shown as a name, in quotation marks, under the heading and on the strip, and after ours
       // in the tab.
