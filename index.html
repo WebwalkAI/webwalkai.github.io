@@ -757,7 +757,7 @@
       const bytes = Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), ch => ch.charCodeAt(0));
       const held = JSON.parse(new TextDecoder().decode(bytes));
       if (!held || held.v !== 1) return null;
-      const ids = [...new Set((Array.isArray(held.s) ? held.s : []).filter(id => typeof id === 'string' && (YOUTUBE_ID.test(id) || isTikTok(id))))].slice(0, 60);
+      const ids = [...new Set((Array.isArray(held.s) ? held.s : []).filter(id => typeof id === 'string' && (YOUTUBE_ID.test(id) || isTikTok(id))))].slice(0, 100);
       const title = String(held.t || '').replace(/\s+/g, ' ').trim().slice(0, 80);
       return { code: `webwalk-${m[1]}`, title, rows: ids.map(main => ({ main, deeper: [], sideways: [] })) };
     } catch { return null; }
